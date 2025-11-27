@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Invoice Management System</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <div style="display: flex; align-items: center; justify-content: center;">
+                    <img src="assets/logo.webp" alt=""
+                        style="justify-content: center; align-items: center; margin-right: 100px;">
+                    <h1>Elrising Technology Services Pvt. Ltd.</h1>
+                </div>
+            </div>
+            <p>Create, store, and print professional invoices</p>
+        </header>
+
+        <div class="dashboard">
+            <div class="card">
+                <h2>Quick Actions</h2>
+                <button id="newInvoiceBtn" class="btn">New Invoice</button>
+                <button id="viewInvoicesBtn" class="btn">View Invoices</button>
+                <button id="printInvoiceBtn" class="btn">Print Current Invoice</button>
+            </div>
+            <div class="card">
+                <h2>System Status</h2>
+                <p>Database: <span id="dbStatus">Checking...</span></p>
+                <p>Invoices Stored: <span id="invoiceCount">0</span></p>
+                <p>Last Action: <span id="lastAction">None</span></p>
+            </div>
+
+        </div>
+
+        <div id="alertContainer"></div>
+
+        <div id="invoiceFormSection" class="invoice-form">
+            <h2>Create New Invoice</h2>
+            <form id="invoiceForm">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="invoiceNumber">Invoice Number</label>
+                        <input type="text" id="invoiceNumber" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="invoiceDate">Invoice Date</label>
+                        <input type="date" id="invoiceDate" class="form-control" required>
+                    </div>
+                </div>
+
+                <!-- Seller Information (Pre-filled and Read-only) -->
+                <div class="seller-info">
+                    <div class="form-group">
+                        <label for="sellerName">Seller Name</label>
+                        <input type="text" id="sellerName" class="form-control"
+                            value="EIrising Technology Services Pvt. Ltd." readonly>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="sellerAddress">Seller Address</label>
+                        <textarea id="sellerAddress" class="form-control" rows="3"
+                            readonly>The 21, DN-21,7th Floor, Sector V, Kolkata - 91 C/o Apurba Bhusan Jana, Basudebberia Basulibazar, PURBA MEDINIPUR, West Bengal, India - 721425</textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="sellerGST">Seller GSTIN</label>
+                            <input type="text" id="sellerGST" class="form-control" value="19AAFCE4996FIZ7" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="sellerPAN">Seller PAN</label>
+                            <input type="text" id="sellerPAN" class="form-control" value="AAFCE4996F" readonly>
+                        </div>
+                    </div>
+                </div>
+
+
+                <!-- Buyer Information (Empty by default) -->
+                <div class="form-group">
+                    <label for="buyerName">Buyer Name</label>
+                    <input type="text" id="buyerName" class="form-control" placeholder="Enter buyer name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="buyerAddress">Buyer Address</label>
+                    <textarea id="buyerAddress" class="form-control" rows="3" placeholder="Enter buyer address"
+                        required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="buyerGST">Buyer GSTIN</label>
+                        <input type="text" id="buyerGST" class="form-control" placeholder="Enter buyer GSTIN" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="buyerISD">Buyer ISD No/Status</label>
+                        <input type="text" id="buyerISD" class="form-control" placeholder="Enter buyer ISD number">
+                    </div>
+                </div>
+
+                <h3>Invoice Items</h3>
+                <table id="itemsTable">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>HSN/SAC</th>
+                            <th>Quantity</th>
+                            <th>Advance</th>
+                            <th>Amount (₹)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Empty row by default -->
+                        <tr>
+                            <td><input type="text" class="form-control item-desc" placeholder="Item description"
+                                    required></td>
+                            <td><input type="text" class="form-control item-hsn" placeholder="HSN/SAC" required></td>
+                            <td><input type="number" class="form-control item-qty" value="1" required></td>
+                            <td><input type="number" class="form-control item-advance" value="0" required></td>
+                            <td><input type="number" class="form-control item-amount" placeholder="Amount" required>
+                            </td>
+                            <td><button type="button" class="btn btn-danger remove-item">Remove</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+                <button type="button" id="addItemBtn" class="btn">Add Item</button>
+
+                <!-- bank details................................................... -->
+                <div class="seller-bank-details">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="cgstRate">CGST Rate (%)</label>
+                            <input type="number" id="cgstRate" class="form-control" value="9" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="sgstRate">SGST Rate (%)</label>
+                            <input type="number" id="sgstRate" class="form-control" value="9" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="bankName">Bank Name</label>
+                        <input type="text" id="bankName" class="form-control" value="State Bank Of India" required>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="accountNumber">Account Number</label>
+                            <input type="text" id="accountNumber" class="form-control" value="39737268500" required>
+                        </div>
+                        <div class="form-group">
+                            <label for="ifscCode">IFSC Code</label>
+                            <input type="text" id="ifscCode" class="form-control" value="SBIN0014101" required>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="branchAddress">Branch Address</label>
+                        <textarea id="branchAddress" class="form-control" rows="2"
+                            required>Mugberia, Soadighi, Bhupatinagar, Medinipur East, WB - 721425</textarea>
+                    </div>
+
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="swiftCode">SWIFT Code</label>
+                            <input type="text" id="swiftCode" class="form-control" value="SBININBB864">
+                        </div>
+                        <div class="form-group">
+                            <label for="branchCode">Branch Code</label>
+                            <input type="text" id="branchCode" class="form-control" value="14101 - Mugberia">
+                        </div>
+                    </div>
+
+                </div>
+
+
+
+                <button type="submit" class="btn btn-success">Save Invoice</button>
+                <button type="button" id="previewInvoiceBtn" class="btn">Preview Invoice</button>
+            </form>
+        </div>
+
+        <div id="invoicePreviewSection" class="invoice-preview hidden">
+            <h2>Invoice Preview</h2>
+            <div id="invoicePreview">
+                <!-- Invoice preview will be generated here -->
+            </div>
+            <div class="form-group">
+                <button id="backToFormBtn" class="btn">Back to Form</button>
+                <button id="saveToDBBtn" class="btn btn-success">Save to Database</button>
+                <button id="downloadPDFBtn" class="btn">Download as PDF</button>
+            </div>
+        </div>
+
+        <div id="invoiceListSection" class="card hidden">
+            <h2>Stored Invoices</h2>
+            <div id="invoiceList" class="invoice-list">
+                <!-- Invoice list will be generated here -->
+            </div>
+            <button id="backToDashboardBtn" class="btn">Back to Dashboard</button>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
